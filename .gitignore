@@ -8,6 +8,12 @@ __pycache__/
 
 # Pytest
 .pytest_cache/
+.ruff_cache/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
 
 # IDE
 .vscode/
