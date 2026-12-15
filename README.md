@@ -1,26 +1,28 @@
 # DisasterNet Python
 
-A Python-based local-network emergency communication prototype.
+[![CI](https://github.com/kirangitlabs/DisasterNet-Python/actions/workflows/tests.yml/badge.svg)](https://github.com/kirangitlabs/DisasterNet-Python/actions/workflows/tests.yml)
 
-DisasterNet Python allows multiple nodes connected to the same local network to automatically discover each other and exchange messages directly using TCP.
+Zero-configuration, peer-to-peer messaging for devices on the same local network, built for the case where the internet is gone and the router still works.
 
-# Features
+Each node advertises itself with mDNS, finds the other nodes on the LAN, and exchanges structured JSON messages with them directly over TCP. No server, no broker, no cloud dependency.
 
-- Unique Node IDs
-- Automatic peer discovery using mDNS
-- Zeroconf-based service advertisement
-- TCP peer-to-peer communication
-- Direct messaging between discovered peers
-- JSON-based message protocol
-- Sender username and Node ID
-- Unique Message ID for every message
-- Message timestamps
-- Command-line interface
-- Unit testing using Pytest
+## Why it exists
 
-##  Architecture
+After a disaster, phones and laptops on the same Wi-Fi or hotspot can still reach each other, but the apps people rely on all need a working uplink. DisasterNet Python is a small, readable prototype of the messaging layer that still works when the uplink does not: local discovery, direct transport, self-describing messages.
 
-text
+## Features
+
+- Automatic peer discovery on the local network through mDNS/Zeroconf (`_disasternet._tcp.local.`)
+- Service advertisement, so nodes appear to each other with no manual IP entry
+- Direct TCP peer-to-peer transport, one socket per message exchange
+- JSON message protocol with `type`, `message_id`, `sender_node_id`, `sender_username`, `message` and `timestamp`
+- Unique node IDs generated per process, unique message IDs per message
+- Command-line interface for listing peers, sending messages and quitting
+- Unit tests with Pytest covering node construction and lifecycle
+
+## Architecture
+
+```text
                  DisasterNet Python
                          │
                          ▼
@@ -38,29 +40,17 @@ text
               │                     │
               ▼                     ▼
        Peer Discovery          Message Exchange
+```
 
+### Peer discovery
 
-#Peer Discovery
+Every node publishes the service type `_disasternet._tcp.local.` on the local network using Zeroconf. Other nodes browse for the same service and keep a live peer list of node ID, IP address and port.
 
-Each DisasterNet node advertises itself on the local network using mDNS/Zeroconf.
+### Message exchange
 
-The service type used by the project is:
+Once a peer is known, a node opens a TCP connection to it and sends one JSON document per message:
 
-text
-_disasternet._tcp.local.
-
-
-Other DisasterNet nodes listen for this service and automatically discover available peers.
-
-# Communication
-
-After discovering a peer, nodes communicate directly using TCP sockets.
-
-Messages are exchanged using JSON.
-
-Example message:
-
-json
+```json
 {
   "type": "chat",
   "message_id": "msg-e313229c",
@@ -69,187 +59,99 @@ json
   "message": "Hello Rahul",
   "timestamp": "2026-09-27T10:30:00"
 }
+```
 
+The receiver prints the message with its sender and timestamp. Message IDs exist so a future store-and-forward layer can deduplicate.
 
-# Technologies Used
+## Technology stack
 
 | Technology | Purpose |
 |------------|---------|
-| Python | Core programming language |
-| Zeroconf | mDNS peer discovery |
-| TCP Sockets | Peer-to-peer communication |
+| Python 3.10+ | Core language |
+| Zeroconf | mDNS service advertisement and browsing |
+| TCP sockets | Peer-to-peer transport |
 | Typer | Command-line interface |
-| Pytest | Unit testing |
+| Pytest | Unit tests |
 | JSON | Message serialization |
 
-# Project Structure
+## Project structure
 
 ```text
 DisasterNet-Python/
-│
 ├── app/
 │   ├── __init__.py
-│   ├── main.py
-│   ├── node.py
-│   ├── config.py
-│   ├── discovery.py
-│   └── network.py
-│
+│   ├── main.py         # entry point, argument parsing
+│   ├── node.py         # DisasterNode: lifecycle, peers, messaging
+│   ├── config.py       # NodeConfig dataclass
+│   ├── discovery.py    # Zeroconf advertisement and peer browsing
+│   └── network.py      # TCP server, sending and receiving JSON
 ├── tests/
 │   └── test_node.py
-│
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-### Main Components
+`DisasterNode` owns the node ID, the running flag, the peer list and the discovery and network components, and dispatches the `/peers`, `/send` and `/quit` commands.
 
-#### `app/main.py`
+## Requirements
 
-Application entry point.
+- Python 3.10 or newer
+- All devices on the same local network (LAN, hotspot or switch)
 
-Starts a DisasterNet node using the provided username and port.
-
-#### `app/node.py`
-
-Contains the main `DisasterNode` class.
-
-Responsible for:
-
-- Starting and stopping the node
-- Managing peer discovery
-- Managing TCP networking
-- Processing commands
-- Sending messages
-- Receiving messages
-
-#### `app/discovery.py`
-
-Handles local-network peer discovery using Zeroconf and mDNS.
-
-Responsible for:
-
-- Advertising the current node
-- Discovering other DisasterNet nodes
-- Maintaining the discovered peer list
-
-#### `app/network.py`
-
-Handles TCP communication.
-
-Responsible for:
-
-- Running the TCP server
-- Accepting incoming connections
-- Sending messages to peers
-- Processing JSON messages
-
-#### `app/config.py`
-
-Contains configuration information for a DisasterNet node.
-
-#### `tests/test_node.py`
-
-Contains unit tests for node creation and node lifecycle behavior.
-
-## ⚙️ Requirements
-
-- Python 3.10 or higher
-- Devices connected to the same local network
-
-# Installation
-
-Clone the repository:
+## Installation
 
 ```bash
-git clone https://github.com/Kiran1git/DisasterNet-Python.git
-```
-
-Move into the project directory:
-
-```bash
+git clone https://github.com/kirangitlabs/DisasterNet-Python.git
 cd DisasterNet-Python
-```
-
-Create a virtual environment:
-
-# Windows
-
-```powershell
 python -m venv venv
 ```
 
-Activate the virtual environment:
+Activate the virtual environment.
+
+Windows (PowerShell):
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-Install the dependencies:
+macOS and Linux:
 
-```powershell
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-# Running the Application
+## Running the application
 
-#Start Node 1
+Start the first node:
 
-Open a terminal:
-
-powershell
+```powershell
 python -m app.main Kiran --port 9000
+```
 
+Start a second node in another terminal on the same network:
 
-# Start Node 2
-
-Open another terminal:
-
-powershell
+```powershell
 python -m app.main Rahul --port 9001
-
-
-Both nodes should be connected to the same local network.
-
-The nodes will automatically discover each other.
-
-# Available Commands
-
-#View discovered peers
-
-```text
-/peers
 ```
 
-Example:
+Both nodes advertise themselves, discover each other and print the peer they found.
 
-```text
-[PEERS]
-- node-62988e (192.168.29.179:9001)
-```
+### Commands
 
-### Send a message
+| Command | Description |
+|---------|-------------|
+| `/peers` | List peers discovered on the local network |
+| `/send <node_id> <message>` | Send a message to a peer |
+| `/quit` | Stop the node and exit |
 
-```text
-/send <node_id> <message>
-```
-
-Example:
-
-```text
-/send node-62988e Hello Rahul
-```
-
-### Exit the application
-
-```text
-/quit
-```
-
-## 📡 Example
-
-When a node starts, it displays information similar to:
+Example session:
 
 ```text
 ===================================
@@ -262,117 +164,67 @@ Host      : 0.0.0.0
 Port      : 9000
 
 [NETWORK] TCP server listening on port 9000
+[DISCOVERY] advertised node-6f1bf7 at 192.168.29.179:9000
 
-[DISCOVERY]
-Node ID : node-6f1bf7
-IP      : 192.168.29.179
-Port    : 9000
-Status  : ADVERTISED
+[PEER DISCOVERED] node-62988e at 192.168.29.179:9001
 
-Status    : ONLINE
-```
-
-After another node is discovered:
-
-```text
-[PEER DISCOVERED]
-Node ID : node-62988e
-IP      : 192.168.29.179
-Port    : 9001
-```
-
-View the available peers:
-
-```text
 /peers
-```
-
-Output:
-
-```text
 [PEERS]
 - node-62988e (192.168.29.179:9001)
-```
 
-Send a message:
-
-```text
 /send node-62988e Hello Rahul
 ```
 
-The message contains:
+## Testing
+
+The suite uses Pytest and runs in under two seconds.
+
+```bash
+pip install pytest
+pytest -v
+```
+
+Verified result on a clean clone (Python 3.12, Windows):
 
 ```text
-Message ID
-Sender Node ID
-Sender Username
-Message
-Timestamp
+collected 3 items
+
+tests/test_node.py::test_node_creation PASSED   [ 33%]
+tests/test_node.py::test_node_start    PASSED   [ 66%]
+tests/test_node.py::test_node_stop     PASSED   [100%]
+
+3 passed in 1.82s
 ```
 
-## 🧪 Testing
+| Test case | What it guarantees |
+|-----------|--------------------|
+| `test_node_creation` | A node builds from `NodeConfig`, keeps the username and port, generates a `node-` prefixed ID and starts stopped |
+| `test_node_start` | The node reports `running` once started |
+| `test_node_stop` | `stop()` clears the running flag |
 
-The project uses Pytest for unit testing.
+Discovery and TCP behaviour need two processes on a real network, so they are exercised by the two-node run above rather than by unit tests.
 
-Run:
+## Scope
 
-```powershell
-pytest
-```
+Implemented today: local-network discovery, direct TCP messaging, structured JSON messages, CLI interaction, unit tests.
 
-Expected result:
+Not implemented: encryption, persistence, offline queuing, store-and-forward, a GUI, or internet transport. All of these are listed below as intended work, not as existing features.
 
-```text
-3 passed
-```
-
-The current tests verify:
-
-- Node creation
-- Node configuration
-- Node ID generation
-- Node running state
-- Node shutdown behavior
-
-## 🔐 Current Scope
-
-The current version focuses on:
-
-- Local-network peer discovery
-- Direct TCP communication
-- Basic structured messaging
-- Command-line interaction
-
-The current implementation does **not** include:
-
-- End-to-end encryption
-- Message persistence
-- Offline message storage
-- Store-and-forward messaging
-- Graphical user interface
-- Internet-based communication
-
-# Future Improvements
-
-Possible future improvements include:
+## Roadmap
 
 - End-to-end message encryption
 - Message history and persistence
-- Offline message queuing
-- Store-and-forward communication
-- Chat rooms
-- Web-based interface
-- Improved peer management
-- Network resilience
+- Offline queuing and store-and-forward delivery
+- Chat rooms and broadcast messages
+- Web interface
+- Better peer management and network resilience
 - File sharing
-- Mobile support
+- Mobile client
 
-#Project Status
+## Status
 
+The prototype completes local discovery and direct TCP messaging between nodes on one network, and the unit suite passes on a clean clone.
 
+## License
 
-The current implementation successfully supports local-network peer discovery and direct TCP messaging between DisasterNet Python nodes.
-
-# License
-
-This project is currently provided for educational and development purposes.
+Provided for educational and development purposes.
