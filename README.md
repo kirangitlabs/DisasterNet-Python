@@ -67,7 +67,7 @@ The receiver prints the message with its sender and timestamp. Message IDs exist
 
 | Technology | Purpose |
 |------------|---------|
-| Python 3.10+ | Core language |
+| Python 3.11+ | Core language |
 | Zeroconf | mDNS service advertisement and browsing |
 | TCP sockets | Peer-to-peer transport |
 | Typer | Command-line interface |
@@ -96,7 +96,7 @@ DisasterNet-Python/
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - All devices on the same local network (LAN, hotspot or switch)
 
 ## Installation
