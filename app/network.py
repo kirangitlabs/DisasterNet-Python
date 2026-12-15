@@ -2,7 +2,7 @@ import json
 import socket
 import threading
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class TCPServer:
@@ -135,7 +135,7 @@ class TCPClient:
         message_id = f"msg-{uuid.uuid4().hex[:8]}"
 
         # Get current UTC timestamp
-        timestamp = datetime.utcnow().isoformat()
+        timestamp = datetime.now(timezone.utc).isoformat()
 
         message_data = {
             "type": "chat",

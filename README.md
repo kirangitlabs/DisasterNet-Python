@@ -86,9 +86,13 @@ DisasterNet-Python/
 │   ├── discovery.py    # Zeroconf advertisement and peer browsing
 │   └── network.py      # TCP server, sending and receiving JSON
 ├── tests/
-│   └── test_node.py
+│   ├── test_node.py
+│   └── test_network_discovery.py
+├── docs/
+│   └── demo-terminal.txt
 ├── requirements.txt
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
@@ -196,13 +200,32 @@ tests/test_node.py::test_node_stop     PASSED   [100%]
 3 passed in 1.82s
 ```
 
+The network and discovery suite in `tests/test_network_discovery.py` adds 9 cases over real localhost TCP sockets and the PeerListener logic with a fake Zeroconf object, so it runs in CI without needing two machines or multicast DNS:
+
+```text
+12 passed in 0.59s
+```
+
 | Test case | What it guarantees |
 |-----------|--------------------|
 | `test_node_creation` | A node builds from `NodeConfig`, keeps the username and port, generates a `node-` prefixed ID and starts stopped |
 | `test_node_start` | The node reports `running` once started |
 | `test_node_stop` | `stop()` clears the running flag |
+| `test_tcp_client_message_reaches_server_with_all_fields` | A chat message sent with `TCPClient` arrives at `TCPServer` with type, sender node ID, sender username, text, a `msg-` prefixed message ID and a timestamp |
+| `test_tcp_server_ignores_invalid_json_and_stays_up` | Non JSON bytes do not crash the server or reach the callback, and the next valid message still gets through |
+| `test_each_message_gets_a_unique_message_id` | Consecutive messages carry different message IDs |
+| `test_peer_listener_registers_discovered_peer` | A discovered service is stored with its IP, port and service name |
+| `test_peer_listener_ignores_own_service` | A node does not list itself as a peer |
+| `test_peer_listener_ignores_missing_service_info` | A service with no resolvable info is skipped, not crashed on |
+| `test_peer_listener_removes_peer_when_it_leaves` | A departed peer is removed from the peer list |
+| `test_receive_message_rejects_unknown_type` | Non chat messages are rejected with a reported error |
+| `test_send_message_to_unknown_peer_reports_error` | Sending to a peer that is not in the discovered list reports an error instead of raising |
 
-Discovery and TCP behaviour need two processes on a real network, so they are exercised by the two-node run above rather than by unit tests.
+Real mDNS advertisement between two machines on one LAN still needs the two node run below. The unit tests cover the listener logic and the TCP transport; they do not replace that check.
+
+## Demonstration
+
+A real captured session from running the TCP server and client on localhost is kept in [docs/demo-terminal.txt](docs/demo-terminal.txt): the server starts, the client sends, the receiver prints the full message block with message ID and timestamp, then both sides shut down. Run it yourself with the two node commands in the install section above.
 
 ## Scope
 
@@ -227,4 +250,4 @@ The prototype completes local discovery and direct TCP messaging between nodes o
 
 ## License
 
-Provided for educational and development purposes.
+MIT. See [LICENSE](LICENSE).
